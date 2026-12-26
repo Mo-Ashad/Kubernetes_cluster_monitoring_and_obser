@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+test_app.py
+requirements-dev.txt
+.git
+.gitignore

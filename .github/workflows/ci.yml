@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run unit tests
+        run: pytest -v
+
+  validate-configs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate YAML and Grafana dashboard JSON
+        run: |
+          pip install pyyaml
+          python -c "
+          import json, pathlib, yaml
+          for path in pathlib.Path('.').rglob('*.json'):
+              json.loads(path.read_text(encoding='utf-8'))
+          for path in list(pathlib.Path('k8s').rglob('*.yaml')) + list(pathlib.Path('monitoring').rglob('*.yml')) + [pathlib.Path('docker-compose.yml')]:
+              list(yaml.safe_load_all(path.read_text(encoding='utf-8')))
+          print('All YAML and JSON files are valid.')
+          "
+
+      - name: Build Docker image
+        run: docker build -t k8s-monitored-app:ci ./app
